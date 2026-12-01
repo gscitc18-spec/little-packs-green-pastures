@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Phone, MessageCircle, Copy, Check, Sparkles, Wrench, ShieldCheck, Leaf, HeartHandshake, BadgeCheck, ArrowRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import logoAsset from "@/assets/pms-logo.png.asset.json";
 
 const PHONE = "+880 9658 503 221";
 const TEL = "tel:+8809658503221";
@@ -22,9 +23,15 @@ const PILLARS = [
   { title: "Trusted Service", icon: BadgeCheck, text: "One reliable team for cleaning, maintenance and security — on time, every time." },
 ];
 
+const Crest = ({ className = "" }: { className?: string }) => (
+  <span className={`grid shrink-0 place-items-center bg-white p-1.5 shadow-lg shadow-primary/30 ring-1 ring-white/70 ${className}`}>
+    <img src={logoAsset.url} alt="PMS — Property Management Service" className="h-full w-auto" loading="eager" decoding="async" />
+  </span>
+);
+
 const Logo = ({ className = "" }: { className?: string }) => (
-  <div className={`flex items-center gap-2.5 ${className}`}>
-    <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-primary to-secondary font-display text-sm font-extrabold text-primary-foreground shadow-lg shadow-primary/30">PMS</div>
+  <div className={`flex items-center gap-3 ${className}`}>
+    <Crest className="h-12 w-12 rounded-2xl" />
     <div className="leading-tight">
       <div className="font-display text-lg font-extrabold tracking-wide">PMS</div>
       <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Property Management Service</div>
@@ -106,7 +113,7 @@ export default function Index() {
           </div>
           <div className="reveal [transition-delay:150ms]">
             <div className="glass glass-hover rounded-3xl p-8 shadow-2xl">
-              <Logo />
+              <Crest className="h-20 w-20 rounded-3xl p-2.5" />
               <h2 className="mt-6 text-2xl font-bold">The PMS Promise</h2>
               <p className="mt-2 text-sm text-muted-foreground">One trusted partner to keep your property clean, maintained and secure.</p>
               <div className="mt-6 grid grid-cols-3 gap-3">
@@ -198,7 +205,11 @@ export default function Index() {
 
       <footer className="relative z-10 border-t border-border bg-background/40 backdrop-blur-xl">
         <div className="container flex flex-col items-center gap-3 px-4 py-10 text-center">
-          <Logo />
+          <Crest className="h-14 w-14 rounded-2xl p-2" />
+          <div>
+            <div className="font-display text-lg font-extrabold tracking-wide">PMS</div>
+            <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Property Management Service</div>
+          </div>
           <p className="font-semibold">Your Property Our Priority</p>
           <p className="text-sm text-muted-foreground">Clean Space | Healthy Life | Better Living</p>
           <a href={TEL} className="text-sm text-primary hover:underline">{PHONE}</a>
