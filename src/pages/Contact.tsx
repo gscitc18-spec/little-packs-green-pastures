@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Phone, Mail, MapPin, Clock, AlertTriangle, Instagram, Facebook, Youtube, Check } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 const fadeUp = { hidden: { opacity: 0, y: 30 }, visible: { opacity: 1, y: 0, transition: { duration: 0.6 } } };
 
@@ -24,6 +25,7 @@ export default function ContactPage() {
   const [subject, setSubject] = useState("General Inquiry");
   const [message, setMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submittedData, setSubmittedData] = useState<{ name: string; email: string; subject: string } | null>(null);
 
@@ -38,9 +40,22 @@ export default function ContactPage() {
     return Object.keys(e).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
+    setSending(true);
+    const { error } = await supabase.from("contact_messages").insert({
+      name: name.trim(),
+      email: email.trim(),
+      phone: phone.trim() || null,
+      subject,
+      message: message.trim(),
+    });
+    setSending(false);
+    if (error) {
+      toast.error("We couldn't send your message. Please call us instead.");
+      return;
+    }
     setSubmittedData({ name, email, subject });
     setSubmitted(true);
     toast.success("Message sent! We'll get back to you shortly.");
@@ -187,7 +202,7 @@ export default function ContactPage() {
                     <textarea value={message} onChange={(e) => { setMessage(e.target.value); setErrors((p) => ({ ...p, message: "" })); }} rows={5} className={inputCls} />
                     {errors.message && <p className="text-destructive text-sm mt-1">{errors.message}</p>}
                   </div>
-                  <Button type="submit" variant="hero" size="lg" className="w-full">Send Message</Button>
+                  <Button type="submit" variant="hero" size="lg" className="w-full" disabled={sending}>{sending ? "Sending…" : "Send Message"}</Button>
                 </form>
               )}
             </div>

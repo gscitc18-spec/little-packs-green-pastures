@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { Check, CalendarIcon } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -33,6 +34,7 @@ export default function BookTourPage() {
   const [petInfo, setPetInfo] = useState("");
   const [questions, setQuestions] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submittedSummary, setSubmittedSummary] = useState<{ name: string; date: string; time: string } | null>(null);
 
@@ -48,12 +50,28 @@ export default function BookTourPage() {
     return Object.keys(e).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validate()) return;
+    if (!validate() || !preferredDate) return;
+    setSending(true);
+    const { error } = await supabase.from("tour_requests").insert({
+      name: name.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+      preferred_date: format(preferredDate, "yyyy-MM-dd"),
+      preferred_time: selectedTime,
+      num_adults: parseInt(numAdults, 10) || 1,
+      pet_info: petInfo.trim() || null,
+      questions: questions.trim() || null,
+    });
+    setSending(false);
+    if (error) {
+      toast.error("We couldn't schedule your tour. Please call us instead.");
+      return;
+    }
     setSubmittedSummary({
       name,
-      date: preferredDate ? format(preferredDate, "PPP") : "",
+      date: format(preferredDate, "PPP"),
       time: selectedTime,
     });
     setSubmitted(true);
@@ -175,7 +193,7 @@ export default function BookTourPage() {
                   <label className="text-sm font-medium text-foreground mb-2 block">Questions or special requests</label>
                   <textarea value={questions} onChange={(e) => setQuestions(e.target.value)} rows={3} className={inputCls} />
                 </div>
-                <Button type="submit" variant="hero" size="lg" className="w-full">Schedule Tour</Button>
+                <Button type="submit" variant="hero" size="lg" className="w-full" disabled={sending}>{sending ? "Scheduling…" : "Schedule Tour"}</Button>
               </form>
             </div>
 

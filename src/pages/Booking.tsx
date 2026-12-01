@@ -10,6 +10,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
 
 const fadeUp = { hidden: { opacity: 0, y: 30 }, visible: { opacity: 1, y: 0, transition: { duration: 0.6 } } };
 
@@ -77,6 +78,7 @@ export default function BookingPage() {
   const [emergencyPhone, setEmergencyPhone] = useState("");
   const [specialReqs, setSpecialReqs] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [bookingId, setBookingId] = useState("");
 
@@ -130,8 +132,41 @@ export default function BookingPage() {
   const prev = () => setStep((s) => Math.max(s - 1, 0));
   const goToStep = (s: number) => setStep(s);
 
-  const confirm = () => {
+  const confirm = async () => {
+    if (!service) return;
     const id = `MB-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 9000) + 1000)}`;
+    setSaving(true);
+    const { error } = await supabase.from("booking_requests").insert({
+      reference: id,
+      service_key: service.key,
+      service_label: service.label,
+      add_ons: selectedAddOns,
+      check_in_date: checkInDate ? format(checkInDate, "yyyy-MM-dd") : null,
+      check_out_date: checkOutDate ? format(checkOutDate, "yyyy-MM-dd") : null,
+      nights,
+      total_price: pricing.total,
+      pet_name: petName.trim(),
+      pet_breed: petBreed.trim() || null,
+      pet_age: petAge.trim() || null,
+      pet_weight: petWeight.trim() || null,
+      pet_gender: petGender,
+      temperament: temperament.trim() || null,
+      allergies: allergies.trim() || null,
+      dietary_restrictions: dietaryRestrictions.trim() || null,
+      feeding_schedule: feedingSchedule.trim() || null,
+      has_medication: hasMedication,
+      medication_details: medicationDetails.trim() || null,
+      favorite_toys: favoriteToys.trim() || null,
+      bedtime_routine: bedtimeRoutine.trim() || null,
+      emergency_name: emergencyName.trim() || null,
+      emergency_phone: emergencyPhone.trim() || null,
+      special_requests: specialReqs.trim() || null,
+    });
+    setSaving(false);
+    if (error) {
+      toast.error("We couldn't save your booking. Please call us instead.");
+      return;
+    }
     setBookingId(id);
     setConfirmed(true);
     toast.success("Booking confirmed!");
@@ -466,7 +501,7 @@ export default function BookingPage() {
             {step < 4 ? (
               <Button onClick={next} variant="hero">Next <ArrowRight className="ml-1 h-4 w-4" /></Button>
             ) : (
-              <Button onClick={confirm} variant="hero" size="lg">Confirm Booking</Button>
+              <Button onClick={confirm} variant="hero" size="lg" disabled={saving}>{saving ? "Saving…" : "Confirm Booking"}</Button>
             )}
           </div>
         </div>
