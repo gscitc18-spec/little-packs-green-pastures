@@ -1,247 +1,214 @@
-import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { Shield, Leaf, Users, Award, ArrowRight, Star, Home, Dog, Scissors, GraduationCap, Heart, Clock, UserCheck, Settings } from "lucide-react";
-import Layout from "@/components/Layout";
-import heroImg from "@/assets/hero-dogs.jpg";
-import boardingImg from "@/assets/boarding-suite.jpg";
-import daycareImg from "@/assets/daycare-dogs.jpg";
-import groomingImg from "@/assets/grooming.jpg";
-import trainingImg from "@/assets/training.jpg";
+import { useEffect, useState } from "react";
+import { Phone, MessageCircle, Copy, Check, Sparkles, Wrench, ShieldCheck, Leaf, HeartHandshake, BadgeCheck, ArrowRight } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
-const trustBadges = [
-  { icon: Shield, label: "Limited to 12 Dogs Per Night" },
-  { icon: Leaf, label: "100% Eco-Friendly Practices" },
-  { icon: Users, label: "Employee-Owned Since 1992" },
-  { icon: Award, label: "Award-Winning Natural Care" },
+const PHONE = "+880 9658 503 221";
+const TEL = "tel:+8809658503221";
+const WA = "https://wa.me/8809658503221";
+
+const SERVICES = [
+  { key: "cleaning", title: "Professional Cleaning Services", note: "Clean Space | Healthy Life | Better Living", icon: Sparkles,
+    items: ["Deep Cleaning", "Bathroom Cleaning", "Water Tank Cleaning", "Safety Tank Cleaning", "Sofa Cleaning", "Glass Cleaning", "Floor Cleaning"] },
+  { key: "facilities", title: "Facilities Services", note: "Keep every system running", icon: Wrench,
+    items: ["Building Maintenance", "Electrical & Plumbing Support", "Regular Maintenance & Repair", "Utility & Technical Support"] },
+  { key: "security", title: "Security Services", note: "Protection around the clock", icon: ShieldCheck,
+    items: ["Professional Security Guard", "Access Control & Monitoring", "24/7 Security Support", "Safety & Surveillance"] },
 ];
 
-const services = [
-  { icon: Home, title: "Boutique Boarding", desc: "Private suites with natural bedding and outdoor access", img: boardingImg, path: "/boarding" },
-  { icon: Dog, title: "Small Group Daycare", desc: "Never more than 8 dogs per playgroup", img: daycareImg, path: "/daycare" },
-  { icon: Scissors, title: "Organic Grooming", desc: "Chemical-free products, gentle care", img: groomingImg, path: "/grooming" },
-  { icon: GraduationCap, title: "Positive Training", desc: "Force-free methods in calm environments", img: trainingImg, path: "/training" },
+const PILLARS = [
+  { title: "Clean Environment", icon: Leaf, text: "Trained crews and safe products leave homes and offices spotless, fresh and hygienic." },
+  { title: "Safe Family", icon: HeartHandshake, text: "Vetted guards, access control and monitoring keep the people you love protected." },
+  { title: "Trusted Service", icon: BadgeCheck, text: "One reliable team for cleaning, maintenance and security — on time, every time." },
 ];
 
-const whyBoutique = [
-  { icon: Heart, title: "Individual Attention", desc: "With limited capacity, we know every pet by name and personality" },
-  { icon: Shield, title: "Stress-Free Environment", desc: "Small groups mean calmer, happier pets" },
-  { icon: UserCheck, title: "Consistent Care Team", desc: "Same loving staff members every visit" },
-  { icon: Settings, title: "Flexible Routines", desc: "We adapt to your pet's schedule, not ours" },
-];
+const Logo = ({ className = "" }: { className?: string }) => (
+  <div className={`flex items-center gap-2.5 ${className}`}>
+    <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-primary to-secondary font-display text-sm font-extrabold text-primary-foreground shadow-lg shadow-primary/30">PMS</div>
+    <div className="leading-tight">
+      <div className="font-display text-lg font-extrabold tracking-wide">PMS</div>
+      <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Property Management Service</div>
+    </div>
+  </div>
+);
 
-const testimonials = [
-  { text: "Luna has stayed at many facilities, but Boutique Boarding is the only place she's excited to visit. The staff knows her quirks and keeps her routine exactly as we do at home.", author: "Rachel Martinez", pet: "Luna's Mom" },
-  { text: "As someone who cares deeply about sustainability, I love that they use solar power and organic products. My dogs come home clean, happy, and the planet isn't paying the price.", author: "David Chen", pet: "Dog Dad" },
-  { text: "The small group size makes all the difference. Max is anxious around too many dogs, and here he actually plays and socializes at his own pace.", author: "Jennifer Park", pet: "Max's Mom" },
-];
+const btn = "inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-all duration-300 active:scale-95";
+const btnPrimary = `${btn} bg-gradient-to-r from-primary to-primary-glow text-primary-foreground shadow-lg shadow-primary/30 hover:shadow-primary/50 hover:-translate-y-0.5`;
+const btnGlass = `${btn} glass hover:border-primary/60 hover:bg-foreground/10`;
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 30 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6 } },
-};
+export default function Index() {
+  const [service, setService] = useState("");
+  const [form, setForm] = useState({ name: "", phone: "", date: "" });
+  const [sending, setSending] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
-export default function HomePage() {
+  useEffect(() => {
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add("in"), io.unobserve(e.target))), { threshold: 0.12 });
+    document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
+  const bookCategory = (first: string) => { setService(first); document.getElementById("book")?.scrollIntoView({ behavior: "smooth" }); };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.name.trim() || !form.phone.trim() || !service) return toast.error("Please add your name, phone and the service you need.");
+    setSending(true);
+    const { error } = await supabase.from("contact_messages").insert({
+      name: form.name.trim(), phone: form.phone.trim(), email: "not-provided@pms.local",
+      subject: `Service request: ${service}`, message: `Service: ${service}\nPreferred date: ${form.date || "Flexible"}`,
+    });
+    setSending(false);
+    if (error) return toast.error("Sorry, your request couldn't be sent. Please call or WhatsApp us instead.");
+    const text = `Hello PMS! I'd like to book a service.\nName: ${form.name}\nPhone: ${form.phone}\nService: ${service}\nPreferred date: ${form.date || "Flexible"}`;
+    setDone(`${WA}?text=${encodeURIComponent(text)}`);
+  };
+
+  const copy = async () => { await navigator.clipboard.writeText(PHONE); setCopied(true); setTimeout(() => setCopied(false), 1800); };
+  const input = "w-full rounded-xl glass px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none transition focus:border-primary/70 focus:ring-2 focus:ring-primary/30";
+
   return (
-    <Layout>
-      {/* Hero */}
-      <section className="min-h-[calc(100vh-4rem)] flex items-center bg-background">
-        <div className="container mx-auto px-4 py-20">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-            {/* Left Column */}
-            <motion.div initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8 }} className="order-2 lg:order-1">
-              <span className="inline-block px-4 py-1.5 rounded-full bg-secondary text-secondary-foreground text-sm font-medium mb-6 border border-border">
-                🌿 Boutique Pet Sanctuary
-              </span>
-              <h1 className="font-display text-5xl md:text-6xl lg:text-7xl font-bold text-foreground leading-[1.1] mb-6">
-                Small Groups.
-                <br />
-                <span className="italic text-primary">Big Love.</span>
-                <br />
-                Natural Care.
-              </h1>
-              <p className="text-muted-foreground text-lg md:text-xl mb-10 max-w-lg">
-                A boutique sanctuary where every pet receives individual attention in a natural, stress-free environment.
-              </p>
-              <div className="flex flex-col sm:flex-row items-start gap-4">
-                <Button asChild variant="hero" size="xl">
-                  <Link to="/book-tour">Book a Tour <ArrowRight className="ml-1 h-5 w-5" /></Link>
-                </Button>
-                <Button asChild variant="outline" size="lg">
-                  <Link to="/boarding">View Suites</Link>
-                </Button>
-              </div>
-            </motion.div>
+    <div className="relative min-h-screen overflow-x-hidden bg-background text-foreground">
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-0 bg-[radial-gradient(ellipse_at_top,hsl(var(--card))_0%,hsl(var(--background))_60%)]" />
+      <div aria-hidden className="orb left-[-10%] top-[5%] h-96 w-96 bg-primary" />
+      <div aria-hidden className="orb right-[-8%] top-[35%] h-[28rem] w-[28rem] bg-secondary [animation-delay:-5s]" />
+      <div aria-hidden className="orb bottom-[10%] left-[20%] h-72 w-72 bg-accent opacity-20 [animation-delay:-9s]" />
 
-            {/* Right Column */}
-            <motion.div
-              initial={{ opacity: 0, x: 30 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.8, delay: 0.2 }}
-              className="order-1 lg:order-2"
-            >
-              <div className="relative">
-                <img
-                  src={heroImg}
-                  alt="Happy dog looking at camera"
-                  className="w-full h-[500px] lg:h-[640px] object-cover rounded-3xl shadow-2xl"
-                />
-                <div className="absolute -bottom-4 -left-4 w-24 h-24 rounded-full bg-primary/10 blur-2xl" />
-                <div className="absolute -top-4 -right-4 w-32 h-32 rounded-full bg-accent/10 blur-2xl" />
-              </div>
-            </motion.div>
+      <header className="sticky top-0 z-40 border-b border-border bg-background/50 backdrop-blur-xl">
+        <nav className="container flex h-16 items-center justify-between gap-4 px-4">
+          <a href="#top"><Logo /></a>
+          <div className="hidden items-center gap-7 text-sm text-muted-foreground md:flex">
+            {[["Services", "#services"], ["Why PMS", "#why"], ["Book Now", "#book"]].map(([l, h]) => (
+              <a key={h} href={h} className="transition hover:text-primary">{l}</a>))}
           </div>
-        </div>
-      </section>
-
-      {/* Trust Badges */}
-      <section className="py-16 bg-muted/50">
-        <div className="container mx-auto px-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {trustBadges.map((badge, i) => (
-              <motion.div
-                key={badge.label}
-                variants={fadeUp}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                className="bg-secondary/50 rounded-xl p-6 text-center"
-              >
-                <badge.icon className="h-8 w-8 mx-auto mb-3 text-primary" />
-                <p className="text-sm font-semibold text-foreground">{badge.label}</p>
-              </motion.div>
-            ))}
+          <div className="flex items-center gap-2">
+            <a href={WA} target="_blank" rel="noreferrer" className={`${btnGlass} hidden lg:inline-flex`}><Phone className="h-4 w-4 text-primary" />Call / WhatsApp</a>
+            <a href="#book" className={btnPrimary}>Get a Quote</a>
           </div>
-        </div>
-      </section>
+        </nav>
+      </header>
 
-      {/* Services */}
-      <section className="py-20 bg-background">
-        <div className="container mx-auto px-4">
-          <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }} className="text-center mb-14">
-            <span className="text-primary font-medium text-sm tracking-wider uppercase">Our Services</span>
-            <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground mt-2">Everything Your Pet Needs</h2>
-          </motion.div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {services.map((s, i) => (
-              <motion.div
-                key={s.title}
-                variants={fadeUp}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-              >
-                <Link
-                  to={s.path}
-                  className="group block bg-card rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 border border-border/50"
-                >
-                  <div className="aspect-[4/3] overflow-hidden">
-                    <img src={s.img} alt={s.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                  </div>
-                  <div className="p-6">
-                    <s.icon className="h-6 w-6 text-primary mb-3" />
-                    <h3 className="font-display text-xl font-bold text-foreground mb-2">{s.title}</h3>
-                    <p className="text-muted-foreground text-sm leading-relaxed">{s.desc}</p>
-                    <span className="inline-flex items-center gap-1 text-primary text-sm font-medium mt-4 group-hover:gap-2 transition-all">
-                      Learn More <ArrowRight className="h-4 w-4" />
-                    </span>
-                  </div>
-                </Link>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Why Boutique */}
-      <section className="py-20 bg-muted/40 bg-blob-green">
-        <div className="container mx-auto px-4">
-          <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }} className="text-center mb-14">
-            <span className="text-primary font-medium text-sm tracking-wider uppercase">Why Boutique?</span>
-            <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground mt-2">Small By Design</h2>
-          </motion.div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-            {whyBoutique.map((item, i) => (
-              <motion.div
-                key={item.title}
-                variants={fadeUp}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                className="flex gap-4 bg-card rounded-xl p-6 shadow-sm"
-              >
-                <div className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center shrink-0">
-                  <item.icon className="h-6 w-6 text-primary" />
-                </div>
-                <div>
-                  <h3 className="font-display text-lg font-bold text-foreground mb-1">{item.title}</h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed">{item.desc}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Testimonials */}
-      <section className="py-20 bg-background">
-        <div className="container mx-auto px-4">
-          <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }} className="text-center mb-14">
-            <span className="text-primary font-medium text-sm tracking-wider uppercase">Testimonials</span>
-            <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground mt-2">What Pet Parents Say</h2>
-          </motion.div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {testimonials.map((t, i) => (
-              <motion.div
-                key={t.author}
-                variants={fadeUp}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.15 }}
-                className="bg-card rounded-2xl p-8 shadow-sm border border-border/50 relative"
-              >
-                <div className="flex gap-1 mb-4">
-                  {[...Array(5)].map((_, j) => (
-                    <Star key={j} className="h-4 w-4 fill-accent text-accent" />
-                  ))}
-                </div>
-                <p className="text-foreground/80 italic leading-relaxed mb-6 font-serif">"{t.text}"</p>
-                <div>
-                  <p className="font-semibold text-foreground">{t.author}</p>
-                  <p className="text-sm text-muted-foreground">{t.pet}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="py-20 bg-primary relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,hsl(var(--forest)/0.5),transparent_70%)]" />
-        <div className="container mx-auto px-4 relative z-10 text-center">
-          <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}>
-            <h2 className="font-display text-4xl md:text-5xl font-bold text-primary-foreground mb-6">
-              Ready to Visit?
-            </h2>
-            <p className="text-primary-foreground/80 text-lg max-w-xl mx-auto mb-10">
-              Schedule a tour and see why pet parents choose Boutique Boarding for their furry family members.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Button asChild size="xl" className="bg-card text-primary hover:bg-card/90 rounded-full font-semibold shadow-lg">
-                <Link to="/book-tour">Schedule a Tour</Link>
-              </Button>
-              <Button asChild variant="heroPill" size="lg">
-                <Link to="/contact">Contact Us</Link>
-              </Button>
+      <main id="top" className="relative z-10">
+        <section className="container grid items-center gap-12 px-4 py-20 lg:grid-cols-2 lg:py-28">
+          <div className="reveal">
+            <span className="glass inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs text-muted-foreground"><span className="h-2 w-2 animate-pulse rounded-full bg-primary" />Cleaning • Facilities • Security</span>
+            <h1 className="mt-6 text-5xl font-extrabold leading-[1.05] sm:text-6xl">Your Property <span className="text-gradient-brand">Our Priority</span></h1>
+            <p className="mt-5 text-lg font-semibold text-primary">Clean Space | Healthy Life | Better Living</p>
+            <p className="mt-3 max-w-xl text-muted-foreground">All-in-one residential & commercial cleaning, facility maintenance, and 24/7 security services.</p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              {PILLARS.map(({ title, icon: I }) => <span key={title} className="glass inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm"><I className="h-4 w-4 text-primary" />{title}</span>)}
             </div>
-          </motion.div>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <a href="#book" className={`${btnPrimary} px-7 py-3.5 text-base`}>Book a Service <ArrowRight className="h-4 w-4" /></a>
+              <a href={WA} target="_blank" rel="noreferrer" className={`${btnGlass} px-7 py-3.5 text-base`}><MessageCircle className="h-5 w-5 text-primary" />WhatsApp: {PHONE}</a>
+            </div>
+          </div>
+          <div className="reveal [transition-delay:150ms]">
+            <div className="glass glass-hover rounded-3xl p-8 shadow-2xl">
+              <Logo />
+              <h2 className="mt-6 text-2xl font-bold">The PMS Promise</h2>
+              <p className="mt-2 text-sm text-muted-foreground">One trusted partner to keep your property clean, maintained and secure.</p>
+              <div className="mt-6 grid grid-cols-3 gap-3">
+                {[["3", "Service lines"], ["24/7", "Security support"], ["15+", "Specialist services"]].map(([n, l]) => (
+                  <div key={l} className="glass rounded-2xl p-4 text-center"><div className="font-display text-2xl font-extrabold text-gradient-brand">{n}</div><div className="mt-1 text-[11px] text-muted-foreground">{l}</div></div>))}
+              </div>
+              <ul className="mt-6 space-y-2.5 text-sm">
+                {["Homes, offices & commercial buildings", "Trained, verified staff", "Quick booking by call or WhatsApp"].map((t) => <li key={t} className="flex items-center gap-2"><Check className="h-4 w-4 text-primary" />{t}</li>)}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section id="services" className="container scroll-mt-20 px-4 py-20">
+          <div className="reveal text-center">
+            <p className="text-sm font-semibold uppercase tracking-widest text-primary">Our Services</p>
+            <h2 className="mx-auto mt-3 max-w-2xl text-3xl font-bold sm:text-4xl">We Provide All Types of Cleaning, Facilities & Security Services</h2>
+          </div>
+          <div className="mt-12 grid gap-6 md:grid-cols-3">
+            {SERVICES.map(({ key, title, note, icon: I, items }, i) => (
+              <div key={key} className="reveal glass glass-hover flex flex-col rounded-3xl p-7" style={{ transitionDelay: `${i * 120}ms` }}>
+                <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-primary/30 to-secondary/30"><I className="h-6 w-6 text-primary" /></div>
+                <h3 className="mt-5 text-xl font-bold">{title}</h3>
+                <p className="mt-1 text-xs text-muted-foreground">{note}</p>
+                <ul className="mt-5 flex-1 space-y-2 text-sm">
+                  {items.map((s) => <li key={s} className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-primary" />{s}</li>)}
+                </ul>
+                <button onClick={() => bookCategory(items[0])} className={`${btnPrimary} mt-6 w-full`}>Book Now</button>
+              </div>))}
+          </div>
+        </section>
+
+        <section id="why" className="container scroll-mt-20 px-4 py-20">
+          <div className="reveal text-center">
+            <p className="text-sm font-semibold uppercase tracking-widest text-primary">Why PMS</p>
+            <h2 className="mt-3 text-3xl font-bold sm:text-4xl">Care you can count on</h2>
+          </div>
+          <div className="mt-12 grid gap-6 md:grid-cols-3">
+            {PILLARS.map(({ title, icon: I, text }, i) => (
+              <div key={title} className="reveal glass glass-hover rounded-3xl p-7 text-center" style={{ transitionDelay: `${i * 120}ms` }}>
+                <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-primary/15 ring-1 ring-primary/40"><I className="h-7 w-7 text-primary" /></div>
+                <h3 className="mt-5 text-xl font-bold">{title}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{text}</p>
+              </div>))}
+          </div>
+        </section>
+
+        <section id="book" className="container scroll-mt-20 px-4 py-20">
+          <div className="grid gap-6 lg:grid-cols-5">
+            <div className="reveal glass rounded-3xl p-7 lg:col-span-3">
+              <h2 className="text-2xl font-bold sm:text-3xl">Quick Service Request</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Tell us what you need — we'll get back to you fast.</p>
+              {done ? (
+                <div className="mt-8 rounded-2xl border border-primary/40 bg-primary/10 p-6 text-center">
+                  <Check className="mx-auto h-10 w-10 text-primary" />
+                  <h3 className="mt-3 text-xl font-bold">Request received!</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">For the fastest reply, send your details to us on WhatsApp too.</p>
+                  <div className="mt-5 flex flex-wrap justify-center gap-3">
+                    <a href={done} target="_blank" rel="noreferrer" className={btnPrimary}><MessageCircle className="h-4 w-4" />Send via WhatsApp</a>
+                    <button onClick={() => { setDone(null); setForm({ name: "", phone: "", date: "" }); setService(""); }} className={btnGlass}>New request</button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={submit} className="mt-6 grid gap-4 sm:grid-cols-2">
+                  <label className="text-sm">Name<input className={`${input} mt-1.5`} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Your full name" maxLength={100} /></label>
+                  <label className="text-sm">Phone / WhatsApp<input className={`${input} mt-1.5`} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+880 ..." maxLength={30} /></label>
+                  <label className="text-sm">Service Needed
+                    <select className={`${input} mt-1.5 [&_option]:bg-card`} value={service} onChange={(e) => setService(e.target.value)}>
+                      <option value="">Select a service</option>
+                      {SERVICES.map((c) => <optgroup key={c.key} label={c.title}>{c.items.map((s) => <option key={s}>{s}</option>)}</optgroup>)}
+                    </select></label>
+                  <label className="text-sm">Preferred Date<input type="date" className={`${input} mt-1.5 [color-scheme:dark]`} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></label>
+                  <button disabled={sending} className={`${btnPrimary} py-3.5 sm:col-span-2`}>{sending ? "Sending..." : "Request Service"}</button>
+                </form>)}
+            </div>
+            <div className="reveal glass flex flex-col justify-center rounded-3xl p-7 lg:col-span-2 [transition-delay:150ms]">
+              <p className="text-sm font-semibold uppercase tracking-widest text-primary">Direct Contact</p>
+              <h3 className="mt-2 text-xl font-bold">Call / WhatsApp</h3>
+              <p className="mt-2 font-display text-3xl font-extrabold text-gradient-brand">{PHONE}</p>
+              <div className="mt-6 grid gap-3">
+                <a href={TEL} className={btnPrimary}><Phone className="h-4 w-4" />Call Now</a>
+                <a href={WA} target="_blank" rel="noreferrer" className={btnGlass}><MessageCircle className="h-4 w-4 text-primary" />WhatsApp</a>
+                <button onClick={copy} className={btnGlass}>{copied ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}{copied ? "Copied!" : "Copy Number"}</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="relative z-10 border-t border-border bg-background/40 backdrop-blur-xl">
+        <div className="container flex flex-col items-center gap-3 px-4 py-10 text-center">
+          <Logo />
+          <p className="font-semibold">Your Property Our Priority</p>
+          <p className="text-sm text-muted-foreground">Clean Space | Healthy Life | Better Living</p>
+          <a href={TEL} className="text-sm text-primary hover:underline">{PHONE}</a>
+          <p className="mt-2 text-xs text-muted-foreground">© {new Date().getFullYear()} PMS — Property Management Service</p>
         </div>
-      </section>
-    </Layout>
+      </footer>
+
+      <a href={WA} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp" className="glass fixed bottom-5 right-5 z-50 grid h-14 w-14 place-items-center rounded-full border-primary/50 shadow-xl shadow-primary/30 transition hover:scale-110">
+        <MessageCircle className="h-6 w-6 text-primary" />
+      </a>
+    </div>
   );
 }
