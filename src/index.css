@@ -6,58 +6,29 @@
 
 @layer base {
   :root {
-    --background: 222 61% 8%;
-    --foreground: 210 40% 98%;
-    --card: 220 59% 14%;
-    --card-foreground: 210 40% 98%;
-    --popover: 220 59% 14%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 211 78% 45%;
+    --background: 204 100% 98%;
+    --foreground: 216 74% 17%;
+    --card: 0 0% 100%;
+    --card-foreground: 216 74% 17%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 216 74% 17%;
+    --primary: 140 74% 29%;
     --primary-foreground: 0 0% 100%;
-    --primary-glow: 197 85% 47%;
-    --secondary: 224 72% 40%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 220 40% 18%;
-    --muted-foreground: 215 25% 72%;
-    --accent: 358 68% 44%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 358 68% 44%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 210 40% 98% / 0.12;
-    --input: 210 40% 98% / 0.16;
-    --ring: 211 78% 45%;
-    --radius: 1rem;
-    --glass: 210 40% 98% / 0.06;
-  }
-
-  .dark {
-    --background: 210 25% 8%;
-    --foreground: 40 33% 95%;
-    --card: 210 25% 12%;
-    --card-foreground: 40 33% 95%;
-    --popover: 210 25% 12%;
-    --popover-foreground: 40 33% 95%;
-    --primary: 152 69% 40%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 160 30% 18%;
-    --secondary-foreground: 152 81% 72%;
-    --muted: 210 20% 18%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 37 92% 50%;
+    --primary-glow: 132 64% 36%;
+    --secondary: 204 90% 29%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 110 30% 94%;
+    --muted-foreground: 214 25% 38%;
+    --accent: 358 82% 43%;
     --accent-foreground: 0 0% 100%;
-    --destructive: 0 62% 30%;
+    --destructive: 358 82% 43%;
     --destructive-foreground: 0 0% 100%;
-    --border: 210 20% 22%;
-    --input: 210 20% 22%;
-    --ring: 152 69% 40%;
-    --sidebar-background: 210 25% 10%;
-    --sidebar-foreground: 40 33% 95%;
-    --sidebar-primary: 152 69% 40%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 210 20% 15%;
-    --sidebar-accent-foreground: 40 33% 95%;
-    --sidebar-border: 210 20% 18%;
-    --sidebar-ring: 152 69% 40%;
+    --border: 204 60% 25% / 0.14;
+    --input: 204 60% 25% / 0.20;
+    --ring: 140 74% 29%;
+    --radius: 1rem;
+    --glass: 0 0% 100% / 0.72;
+    --logo-plate: 0 0% 100%;
   }
 }
 
@@ -73,45 +44,148 @@
   h1, h2, h3, h4 {
     font-family: 'Sora', sans-serif;
   }
-}
 
-@layer utilities {
-  .text-gradient-primary {
-    @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--forest)));
-  }
-
-  .bg-blob-green {
-    background: radial-gradient(ellipse at 30% 50%, hsl(var(--primary) / 0.15) 0%, transparent 70%);
-  }
-
-  .bg-blob-sand {
-    background: radial-gradient(ellipse at 70% 50%, hsl(var(--accent) / 0.1) 0%, transparent 70%);
+  ::selection {
+    background: hsl(var(--primary) / 0.22);
+    color: hsl(var(--secondary));
   }
 }
 
-html { scroll-behavior: smooth; }
 @layer components {
-  .glass { background: hsl(var(--glass)); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid hsl(var(--border)); }
-  .glass-hover { transition: transform .35s ease, border-color .35s ease, box-shadow .35s ease; }
-  .glass-hover:hover { transform: translateY(-6px); border-color: hsl(var(--primary) / .5); box-shadow: 0 20px 50px -20px hsl(var(--primary) / .45); }
-  .orb { position: absolute; border-radius: 9999px; filter: blur(90px); opacity: .45; animation: floaty 14s ease-in-out infinite; pointer-events: none; }
-  .reveal { opacity: 0; transform: translateY(28px); transition: opacity .8s ease, transform .8s ease; }
-  .reveal.in { opacity: 1; transform: none; }
-  .text-gradient-brand { background-image: linear-gradient(120deg, hsl(var(--primary)), hsl(var(--primary-glow)), hsl(var(--secondary))); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .glass {
+    background: hsl(var(--glass));
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid hsl(var(--border));
+    box-shadow: 0 12px 40px -28px hsl(var(--secondary) / 0.35);
+  }
+
+  .crest-plate {
+    background: hsl(var(--logo-plate));
+  }
+
+  .glass-hover {
+    transition: transform .35s ease, border-color .35s ease, box-shadow .35s ease;
+  }
+
+  .glass-hover:hover {
+    transform: translateY(-6px);
+    border-color: hsl(var(--primary) / .5);
+    box-shadow: 0 20px 50px -22px hsl(var(--primary) / .35);
+  }
+
+  .orb {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(90px);
+    opacity: .13;
+    animation: floaty 14s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity .8s ease, transform .8s ease;
+  }
+
+  .reveal.in {
+    opacity: 1;
+    transform: none;
+  }
+
+  .text-gradient-brand {
+    background-image: linear-gradient(120deg, hsl(var(--primary)), hsl(var(--primary-glow)), hsl(var(--secondary)));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .commitment-gradient {
+    background-image: linear-gradient(120deg, hsl(var(--secondary)), hsl(var(--primary)));
+  }
 }
-@keyframes marquee { to { transform: translateX(-50%); } }
-.marquee { animation: marquee 40s linear infinite; }
-.marquee:hover { animation-play-state: paused; }
-@keyframes shimmer { to { background-position: 200% center; } }
-.shimmer { background-size: 200% auto; animation: shimmer 6s linear infinite; }
-@keyframes float-slow { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-.float-slow { animation: float-slow 5s ease-in-out infinite; }
-@keyframes kenburns { from { transform: scale(1); } to { transform: scale(1.12); } }
-.kenburns { animation: kenburns 18s ease-in-out infinite alternate; }
-@keyframes ring { 0% { box-shadow: 0 0 0 0 hsl(var(--primary) / .45); } 100% { box-shadow: 0 0 0 16px hsl(var(--primary) / 0); } }
-.pulse-ring, .wa-pulse { animation: ring 2.4s ease-out infinite; }
-.link-slide { display: inline-block; transition: transform .25s ease, color .25s ease; }
-.link-slide:hover { transform: translateX(4px); }
-@media (prefers-reduced-motion: reduce) { .marquee, .shimmer, .float-slow, .kenburns, .pulse-ring, .wa-pulse, .orb { animation: none; } .reveal { opacity: 1; transform: none; } }
-@keyframes floaty { 0%,100% { transform: translate(0,0) scale(1);} 50% { transform: translate(40px,-30px) scale(1.1);} }
+
+html {
+  scroll-behavior: smooth;
+}
+
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+
+.marquee {
+  animation: marquee 55s linear infinite;
+}
+
+.marquee:hover {
+  animation-play-state: paused;
+}
+
+@keyframes shimmer {
+  to { background-position: 200% center; }
+}
+
+.shimmer {
+  background-size: 200% auto;
+  animation: shimmer 6s linear infinite;
+}
+
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+.float-slow {
+  animation: float-slow 5s ease-in-out infinite;
+}
+
+@keyframes kenburns {
+  from { transform: scale(1); }
+  to { transform: scale(1.12); }
+}
+
+.kenburns {
+  animation: kenburns 18s ease-in-out infinite alternate;
+}
+
+@keyframes ring {
+  0% { box-shadow: 0 0 0 0 hsl(var(--primary) / .35); }
+  100% { box-shadow: 0 0 0 16px hsl(var(--primary) / 0); }
+}
+
+.pulse-ring,
+.wa-pulse {
+  animation: ring 2.4s ease-out infinite;
+}
+
+.link-slide {
+  display: inline-block;
+  transition: transform .25s ease, color .25s ease;
+}
+
+.link-slide:hover {
+  transform: translateX(4px);
+}
+
+@keyframes floaty {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(40px, -30px) scale(1.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .marquee,
+  .shimmer,
+  .float-slow,
+  .kenburns,
+  .pulse-ring,
+  .wa-pulse,
+  .orb {
+    animation: none;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
